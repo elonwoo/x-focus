@@ -8,16 +8,21 @@
 @preprocessor   default
 ==/UserStyle== */
 
-/* Targets the Tailwind rewrite of x.com shipped around 2026-10. The old
-   header[role="banner"], main[role="main"], [data-testid="*"] and .r-* hash
-   classes are all gone. New structure:
-     div.mx-auto.max-w-[1280px].flex
-       ├── div.hidden.sm:block       left sidebar, 256px (sticky layer + nav)
-       └── div.grid                  main area
-           ├── main.max-w-[602px]    timeline
-           └── aside.hidden.lg:flex  right column, 380px (search box lives here)
-   Prefer semantic tags (main / aside / nav / article) over Tailwind classes;
-   the class names change with every build. */
+/* Targets the Tailwind layout of x.com. Current structure:
+     body > div.group/app-frame                  outer frame, native max-w 1280
+       > div.grid                                sidebar + main area
+           ├── div.hidden.sm:block               left sidebar wrapper, 256px
+           │     └── div.sticky > div > nav
+           └── div.col-start-2.grid              main + aside grid
+                 ├── main                        timeline, max-w var(--x-main-column-width)
+                 └── aside                       right column (search box lives here)
+     X drives column widths through two inherited CSS variables:
+       --x-main-column-width   (outer frame, inner grid, main)
+       --x-timeline-max-width  (post list wrapper inside main)
+     Overriding both variables keeps the native grid intact and lets posts
+     fill the full timeline width. Prefer semantic tags (main / aside / nav)
+     and :has() relationships over Tailwind class names; the class names
+     change with every build. */
 
 @-moz-document domain("x.com"), domain("twitter.com") {
 
@@ -106,9 +111,9 @@
     display: none !important;
   }
 
-  /* "Show N posts" style notices inserted between timeline items.
-     Not an <article>; a text/link only li in the timeline ul. */
-  main ul > li:not(:has(article)):not(:has(img[alt^="@"])):has(a[href*="/status/"], [role="link"]) {
+  /* "Show N posts" notice inserted between timeline items. It is a full-width
+     button with a single centered brand-colored label, not an <article>. */
+  main button:has(> div[class*="text-center"][class*="text-brand"]) {
     display: none !important;
   }
 
@@ -116,34 +121,55 @@
 
   @media (min-width: 1280px) {
 
-    /* Widen the outer container to fit 256 sidebar + 860 timeline */
-    div:has(> div > div > nav) {
+    /* Frame = sidebar + timeline, centered in the viewport. The native
+       max-w-[1280px] leaves an uneven gap between sidebar and timeline.
+       overflow-x: clip on the frame would clip the fixed search box in
+       WebKit, which clips fixed descendants behind any clipping ancestor. */
+    body > div:has(main) {
       max-width: calc(var(--xf-col-width) + var(--xf-feed-width)) !important;
+      --x-main-column-width: var(--xf-feed-width) !important;
+      --x-timeline-max-width: var(--xf-feed-width) !important;
+      overflow: visible !important;
     }
 
-    /* Pin the sidebar width */
-    div:has(> div > div > nav) > div:first-child {
+    /* Outer grid: fixed sidebar column + remaining timeline column */
+    body > div:has(main) > div.grid {
+      grid-template-columns: var(--xf-col-width) minmax(0, 1fr) !important;
+    }
+
+    /* Sidebar wrapper: pin width so it sits flush against the timeline.
+       :first-child is the sidebar wrapper; the inner grid is its sibling. */
+    body > div:has(main) > div > div:first-child {
       flex: 0 0 var(--xf-col-width) !important;
       width: var(--xf-col-width) !important;
       min-width: var(--xf-col-width) !important;
       max-width: var(--xf-col-width) !important;
     }
 
-    /* The sticky layer inside the sidebar follows the same width */
-    div.sticky:has(> nav) {
+    /* Sticky layer inside the sidebar follows the same width. Exclude the
+       right column: its sticky wrapper also contains a footer <nav> and
+       would otherwise override the zero-width aside layers below. */
+    div.sticky:has(nav):not(aside *) {
       width: var(--xf-col-width) !important;
+      max-width: var(--xf-col-width) !important;
     }
 
-    /* Widen the timeline column. X ships main.max-w-[602px]. */
-    main[role], main {
+    /* Inner grid: timeline takes the full track, right column is 0 */
+    div:has(> main) {
+      grid-template-columns: minmax(0, 1fr) 0 !important;
+    }
+
+    /* Timeline column width */
+    main {
       max-width: var(--xf-feed-width) !important;
       width: 100% !important;
-      flex: 1 1 var(--xf-feed-width) !important;
+      margin-inline: auto !important;
     }
 
-    /* Another max-w-[600px] wrapper inside main caps post width. Without
-       lifting it the frame widens but posts stay 600. */
-    main > div > div > div[class*="max-w-[600px]"],
+    /* Post list wrapper: X now caps posts with
+       max-w-[var(--x-timeline-max-width,600px)]. Override both the variable
+       and the class so posts fill the 860px timeline. */
+    main div[class*="max-w-[var(--x-timeline-max-width"],
     main div[class*="max-w-[600px]"] {
       max-width: none !important;
       width: 100% !important;
@@ -171,11 +197,6 @@
       max-width: none !important;
     }
 
-    /* Grid columns: stretch the timeline column, collapse the right one */
-    div.grid:has(> main) {
-      grid-template-columns: minmax(0, 1fr) 0 !important;
-    }
-
     /* Collapse the right column. The search box lives inside it, so it is
        zero-width rather than display: none. */
     aside {
@@ -188,16 +209,23 @@
       padding: 0 !important;
     }
 
-    /* Zero-width the layers inside aside to hide persistent content
-       (trends, Premium card) */
+    /* Zero-width the layers inside aside. They must stay overflow: visible:
+       in WebKit an ancestor's overflow: hidden clips the fixed search box
+       even when the box itself is positioned against the viewport. */
     aside > div,
     aside > div > div {
       width: 0 !important;
       min-width: 0 !important;
       max-width: 0 !important;
-      overflow: hidden !important;
+      overflow: visible !important;
       padding-left: 0 !important;
       padding-right: 0 !important;
+    }
+
+    /* With clipping disabled, hide every right-column node except the search
+       form and its ancestor chain (trends, Premium card, etc.). */
+    aside *:not(form):not(form *):not(:has(form)) {
+      display: none !important;
     }
 
     /* Lift the search box out of aside and pin it to the top of the sidebar.
@@ -226,65 +254,40 @@
 
   @media (max-width: 1279px) {
 
-    /* Hide the entire sidebar */
-    div:has(> div > div > nav) > div:first-child {
-      display: none !important;
-    }
-
-    /* Collapse the right column while keeping the search box usable:
-       zero-width the aside content, let the search box float on top. */
-    aside {
-      width: 0 !important;
-      min-width: 0 !important;
-      max-width: 0 !important;
-      flex: 0 0 0 !important;
-      margin: 0 !important;
-      padding: 0 !important;
+    /* Let the outer container fill the viewport and keep the same column cap.
+       Unclip the frame for the same fixed-descendant reason as wide screens. */
+    body > div:has(main) {
+      max-width: none !important;
+      --x-main-column-width: var(--xf-feed-width) !important;
+      --x-timeline-max-width: var(--xf-feed-width) !important;
       overflow: visible !important;
     }
 
-    aside > div,
-    aside > div > div {
-      width: 0 !important;
-      min-width: 0 !important;
-      max-width: 0 !important;
-      padding-left: 0 !important;
-      padding-right: 0 !important;
-      overflow: hidden !important;
+    /* Hide the entire sidebar wrapper, not just its sticky child */
+    body > div:has(main) > div > div:first-child {
+      display: none !important;
     }
 
-    /* Center the search box as a floating bar at the top */
-    form:has(input[placeholder*="搜索"]) {
-      position: fixed !important;
-      top: 8px !important;
-      left: 50% !important;
-      transform: translateX(-50%) !important;
-      width: min(320px, calc(100vw - 32px)) !important;
-      height: 44px !important;
-      padding: 0 !important;
-      z-index: 40 !important;
-      margin: 0 !important;
+    /* Outer grid becomes a single full-width column */
+    body > div:has(main) > div.grid {
+      grid-template-columns: minmax(0, 1fr) !important;
     }
 
-    /* Let the outer container fill the viewport */
-    div:has(> div > div > nav) {
-      max-width: none !important;
+    /* Inner grid: no col-start-2 offset in a single-column outer grid */
+    div:has(> main) {
+      grid-column: 1 / -1 !important;
+      grid-template-columns: minmax(0, 1fr) 0 !important;
     }
 
     /* Center the timeline, capped at 860 */
     main {
       max-width: var(--xf-feed-width) !important;
       width: 100% !important;
-      margin: 0 auto !important;
+      margin-inline: auto !important;
     }
 
-    div.grid:has(> main) {
-      grid-template-columns: minmax(0, 1fr) !important;
-    }
-
-    /* Lift the same max-w-[600px] wrapper, or the frame widens but posts
-       stay narrow */
-    main > div > div > div[class*="max-w-[600px]"],
+    /* Lift the native post-width cap */
+    main div[class*="max-w-[var(--x-timeline-max-width"],
     main div[class*="max-w-[600px]"] {
       max-width: none !important;
       width: 100% !important;
@@ -308,6 +311,45 @@
       padding-right: 16px !important;
       width: 100% !important;
       max-width: none !important;
+    }
+
+    /* Collapse the right column while keeping the search box usable:
+       zero-width the aside content, let the search box float on top. */
+    aside {
+      width: 0 !important;
+      min-width: 0 !important;
+      max-width: 0 !important;
+      flex: 0 0 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: visible !important;
+    }
+
+    aside > div,
+    aside > div > div {
+      width: 0 !important;
+      min-width: 0 !important;
+      max-width: 0 !important;
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+      overflow: visible !important;
+    }
+
+    aside *:not(form):not(form *):not(:has(form)) {
+      display: none !important;
+    }
+
+    /* Center the search box as a floating bar at the top */
+    form:has(input[placeholder*="搜索"]) {
+      position: fixed !important;
+      top: 8px !important;
+      left: 50% !important;
+      transform: translateX(-50%) !important;
+      width: min(320px, calc(100vw - 32px)) !important;
+      height: 44px !important;
+      padding: 0 !important;
+      z-index: 40 !important;
+      margin: 0 !important;
     }
 
     /* WARNING: never add padding-top to main. X uses main's height for virtual

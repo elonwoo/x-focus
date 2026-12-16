@@ -2,6 +2,11 @@
 
 A UserCSS for [Stylus](https://github.com/openstyles/stylus) that reworks the layout of x.com / twitter.com.
 
+## Outputs
+
+- [`x-focus.user.css`](https://raw.githubusercontent.com/elonwoo/x-focus/main/x-focus.user.css) — Chrome / Chromium with Stylus (UserCSS with `@-moz-document`)
+- [`x-focus.webkit.css`](https://raw.githubusercontent.com/elonwoo/x-focus/main/x-focus.webkit.css) — WebKit plain CSS for Safari / WKWebView / Search (generated from the same source)
+
 ## What it does
 
 **Wide screens (≥ 1280px)**
@@ -25,9 +30,15 @@ A UserCSS for [Stylus](https://github.com/openstyles/stylus) that reworks the la
 
 ## Install
 
+### Chrome / Chromium (Stylus)
+
 1. Install the [Stylus](https://github.com/openstyles/stylus) extension
 2. Open [`x-focus.user.css`](https://raw.githubusercontent.com/elonwoo/x-focus/main/x-focus.user.css)
 3. Click **Install** on the Stylus install page
+
+### WebKit
+
+Use [`x-focus.webkit.css`](https://raw.githubusercontent.com/elonwoo/x-focus/main/x-focus.webkit.css) as a plain stylesheet for x.com / twitter.com (for example in a per-site style slot or a userscript stylesheet). It has no UserCSS header or `@-moz-document` wrapper.
 
 ## License
 

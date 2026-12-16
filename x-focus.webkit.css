@@ -1,0 +1,334 @@
+/* x-focus for WebKit (plain CSS for Safari / WKWebView / Search).
+   Generated from x-focus.user.css by `npm run build`; do not edit directly. */
+
+:root {
+  --xf-col-width: 256px;
+  --xf-feed-width: 860px;
+}
+
+/* ========== 1. Hidden entries (apply at every width) ========== */
+
+/* Sidebar nav: X logo, Chat, Calls, Grok, Creator Studio, Premium */
+a[aria-label="X"],
+nav a[href="/i/chat"],
+nav a[href="/i/calls"],
+nav a[href="/i/grok"],
+nav a[href="/i/jf/creators/studio"],
+nav a[href="/i/premium_sign_up"] {
+  display: none !important;
+}
+
+/* The "Post" button at the bottom of the sidebar. It is a sibling of nav,
+   not a child, and is the only link in the layer after nav. */
+div:has(> a[href="/compose/post"]):not(:has(nav)) {
+  display: none !important;
+}
+
+/* The account block at the bottom of the sidebar (avatar + handle + menu) */
+nav ~ div button[aria-label="账号菜单"],
+div[class*="mt-auto"]:has(button[aria-label="账号菜单"]),
+div:has(> button[aria-label="账号菜单"]):not(:has(nav)) {
+  display: none !important;
+}
+
+/* "Explain this post" (Grok) at the top right of every post */
+article button[aria-label="解释这个帖子"] {
+  display: none !important;
+}
+
+/* The current user's avatar in the compose box. The compose area is a form
+   containing a textarea, so scoping to that form leaves post avatars alone. */
+main form:has(textarea) img:not([src*="emoji"]) {
+  display: none !important;
+}
+
+/* Floating dock at the bottom right (Grok / chat shortcuts) */
+div[data-slot="xds-dock"] {
+  display: none !important;
+}
+
+/* The "posted" toast that floats over the timeline after composing.
+   Its container is div[role="status"] and is 0 high unless visible.
+   Scoped by aria-keyshortcuts="." so other role=status containers survive. */
+div[role="status"]:has(> div > button[aria-keyshortcuts="."]) {
+  display: none !important;
+}
+
+/* Mobile floating bottom tab bar (Home / Explore / Grok / Notifications / Chat).
+   WARNING: it shares aria-label="主要" with the desktop sidebar nav. Matching
+   on aria alone hides the entire sidebar on wide screens. The two differ by
+   parent: the mobile bar sits inside a position: fixed container, the desktop
+   sidebar inside .sticky.h-dvh. */
+div[class*="fixed"]:has(> nav[aria-label="主要"]) {
+  display: none !important;
+}
+
+/* The page header bar containing only the X logo and an avatar.
+   Desktop and mobile differ:
+   - Desktop: the layer inside header[data-page-header] that holds an X logo
+     link and no tab.
+   - Mobile: div.sm:hidden inside header[data-page-header] (53px, an account
+     button plus the X logo svg, no <a> to match on). */
+header[data-page-header] > div:has(> a[aria-label="X"], > div > a[aria-label="X"]):not(:has([role="tab"])),
+header[data-page-header] > div[class*="sm:hidden"] {
+  display: none !important;
+}
+
+/* "Live on X" card.
+   Desktop is a section with an h2 linking to /i/broadcasts.
+   WARNING: the mobile livestream strip must be scoped to the header only.
+   Multi-image carousels inside posts carry the same carousel class, and a
+   global div:has([class*="carousel"]) hides every post's media - the
+   padding-bottom placeholder keeps its height while the content collapses
+   to 0, which shows up as a large blank block. */
+section:has(> h2):has(a[href*="/i/broadcasts"]),
+header[data-page-header] > div:has([class*="carousel"]) {
+  display: none !important;
+}
+
+/* "Show N posts" notice inserted between timeline items. It is a full-width
+   button with a single centered brand-colored label, not an <article>. */
+main button:has(> div[class*="text-center"][class*="text-brand"]) {
+  display: none !important;
+}
+
+/* ========== 2. Wide screens: sidebar + wide timeline ========== */
+
+@media (min-width: 1280px) {
+
+  /* Frame = sidebar + timeline, centered in the viewport. The native
+     max-w-[1280px] leaves an uneven gap between sidebar and timeline.
+     overflow-x: clip on the frame would clip the fixed search box in
+     WebKit, which clips fixed descendants behind any clipping ancestor. */
+  body > div:has(main) {
+    max-width: calc(var(--xf-col-width) + var(--xf-feed-width)) !important;
+    --x-main-column-width: var(--xf-feed-width) !important;
+    --x-timeline-max-width: var(--xf-feed-width) !important;
+    overflow: visible !important;
+  }
+
+  /* Outer grid: fixed sidebar column + remaining timeline column */
+  body > div:has(main) > div.grid {
+    grid-template-columns: var(--xf-col-width) minmax(0, 1fr) !important;
+  }
+
+  /* Sidebar wrapper: pin width so it sits flush against the timeline.
+     :first-child is the sidebar wrapper; the inner grid is its sibling. */
+  body > div:has(main) > div > div:first-child {
+    flex: 0 0 var(--xf-col-width) !important;
+    width: var(--xf-col-width) !important;
+    min-width: var(--xf-col-width) !important;
+    max-width: var(--xf-col-width) !important;
+  }
+
+  /* Sticky layer inside the sidebar follows the same width. Exclude the
+     right column: its sticky wrapper also contains a footer <nav> and
+     would otherwise override the zero-width aside layers below. */
+  div.sticky:has(nav):not(aside *) {
+    width: var(--xf-col-width) !important;
+    max-width: var(--xf-col-width) !important;
+  }
+
+  /* Inner grid: timeline takes the full track, right column is 0 */
+  div:has(> main) {
+    grid-template-columns: minmax(0, 1fr) 0 !important;
+  }
+
+  /* Timeline column width */
+  main {
+    max-width: var(--xf-feed-width) !important;
+    width: 100% !important;
+    margin-inline: auto !important;
+  }
+
+  /* Post list wrapper: X now caps posts with
+     max-w-[var(--x-timeline-max-width,600px)]. Override both the variable
+     and the class so posts fill the 860px timeline. */
+  main div[class*="max-w-[var(--x-timeline-max-width"],
+  main div[class*="max-w-[600px]"] {
+    max-width: none !important;
+    width: 100% !important;
+  }
+
+  main ul,
+  main li {
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  /* Post dividers: the border-bottom sits on li > div, which carries 16px
+     horizontal padding, so the line is inset. Move the padding inward. */
+  main li > div[class*="border-divider"],
+  main li > div:has(> article) {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  /* Post content still needs its 16px gutter; put it back on article */
+  main article {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  /* Collapse the right column. The search box lives inside it, so it is
+     zero-width rather than display: none. */
+  aside {
+    flex: 0 0 0 !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  /* Zero-width the layers inside aside. They must stay overflow: visible:
+     in WebKit an ancestor's overflow: hidden clips the fixed search box
+     even when the box itself is positioned against the viewport. */
+  aside > div,
+  aside > div > div {
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 0 !important;
+    overflow: visible !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  /* With clipping disabled, hide every right-column node except the search
+     form and its ancestor chain (trends, Premium card, etc.). */
+  aside *:not(form):not(form *):not(:has(form)) {
+    display: none !important;
+  }
+
+  /* Lift the search box out of aside and pin it to the top of the sidebar.
+     X ships it as a form with input[placeholder*="搜索"]. */
+  form:has(input[placeholder*="搜索"]) {
+    position: fixed !important;
+    top: 0 !important;
+    left: calc(50vw - (var(--xf-col-width) + var(--xf-feed-width)) / 2) !important;
+    width: var(--xf-col-width) !important;
+    height: 56px !important;
+    padding: 8px 12px !important;
+    z-index: 30 !important;
+    margin: 0 !important;
+  }
+
+  form:has(input[placeholder*="搜索"]) input {
+    width: 100% !important;
+  }
+
+  /* Do not add padding-top to nav. The search box is position: fixed and
+     occupies 0-56px without affecting layout; nav already starts at 56px.
+     Padding here only pushes the first nav item down by 56px. */
+}
+
+/* ========== 3. Narrow screens: timeline only ========== */
+
+@media (max-width: 1279px) {
+
+  /* Let the outer container fill the viewport and keep the same column cap.
+     Unclip the frame for the same fixed-descendant reason as wide screens. */
+  body > div:has(main) {
+    max-width: none !important;
+    --x-main-column-width: var(--xf-feed-width) !important;
+    --x-timeline-max-width: var(--xf-feed-width) !important;
+    overflow: visible !important;
+  }
+
+  /* Hide the entire sidebar wrapper, not just its sticky child */
+  body > div:has(main) > div > div:first-child {
+    display: none !important;
+  }
+
+  /* Outer grid becomes a single full-width column */
+  body > div:has(main) > div.grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  /* Inner grid: no col-start-2 offset in a single-column outer grid */
+  div:has(> main) {
+    grid-column: 1 / -1 !important;
+    grid-template-columns: minmax(0, 1fr) 0 !important;
+  }
+
+  /* Center the timeline, capped at 860 */
+  main {
+    max-width: var(--xf-feed-width) !important;
+    width: 100% !important;
+    margin-inline: auto !important;
+  }
+
+  /* Lift the native post-width cap */
+  main div[class*="max-w-[var(--x-timeline-max-width"],
+  main div[class*="max-w-[600px]"] {
+    max-width: none !important;
+    width: 100% !important;
+  }
+
+  main ul,
+  main li {
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  /* Full-width dividers (same as wide screens: padding moves to article) */
+  main li > div[class*="border-divider"],
+  main li > div:has(> article) {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  main article {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  /* Collapse the right column while keeping the search box usable:
+     zero-width the aside content, let the search box float on top. */
+  aside {
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 0 !important;
+    flex: 0 0 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  aside > div,
+  aside > div > div {
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    overflow: visible !important;
+  }
+
+  aside *:not(form):not(form *):not(:has(form)) {
+    display: none !important;
+  }
+
+  /* Center the search box as a floating bar at the top */
+  form:has(input[placeholder*="搜索"]) {
+    position: fixed !important;
+    top: 8px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: min(320px, calc(100vw - 32px)) !important;
+    height: 44px !important;
+    padding: 0 !important;
+    z-index: 40 !important;
+    margin: 0 !important;
+  }
+
+  /* WARNING: never add padding-top to main. X uses main's height for virtual
+     scroll positioning; padding makes every post taller than its content
+     (padding-top: 56px produced li 200px+ taller than article). The floating
+     search box is position: fixed and needs no room reserved. */
+}
